@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>Student Plan — Roster & Tugas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              300: '#93c5fd',
+              400: '#60a5fa',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          },
+          boxShadow: {
+            soft: '0 10px 30px -10px rgba(37,99,235,0.3)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Smooth gradient background */
+    body {
+      background: radial-gradient(1200px 800px at 20% 0%, #1e3a8a 0%, #1d4ed8 30%, #2563eb 55%, #0f172a 100%);
+      min-height: 100vh;
+    }
+    /* Subtle scrollbar styling */
+    ::-webkit-scrollbar{width:10px;height:10px}
+    ::-webkit-scrollbar-thumb{background:#93c5fd;border-radius:8px}
+    ::-webkit-scrollbar-track{background:transparent}
+  </style>
+</head>
+<body class="font-sans text-slate-800 antialiased">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <header class="mb-8">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div>
+          <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Student Hub</h1>
+          <p class="text-primary-100/90 mt-1">Roster kuliah, to-do list, dan rangkuman tugas harian — semuanya di satu tempat.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <button id="btnExport" class="px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 active:scale-[.98] transition shadow-soft">
+            Ekspor Data
+          </button>
+          <button id="btnImport" class="px-4 py-2 rounded-lg bg-white/10 text-white font-medium hover:bg-white/20 active:scale-[.98] transition border border-white/20">
+            Impor Data
+          </button>
+          <button id="btnReset" class="px-4 py-2 rounded-lg bg-rose-500 text-white font-medium hover:bg-rose-600 active:scale-[.98] transition">
+            Hapus Semua
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Left: Roster + Rangkuman (2 columns span) -->
+      <section class="lg:col-span-2">
+        <div class="bg-white/95 backdrop-blur rounded-2xl shadow-soft overflow-hidden">
+          <!-- Day Tabs -->
+          <div class="border-b border-slate-200 p-3 sm:p-4">
+            <div class="flex flex-wrap gap-2" id="dayTabs">
+              <!-- Tabs rendered by JS -->
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-6 space-y-8">
+            <!-- Add Course Form -->
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xl font-bold text-slate-800">Roster Mata Kuliah</h2>
+                <span id="activeDayLabel" class="text-sm text-slate-500"></span>
+              </div>
+              <form id="courseForm" class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                <div class="sm:col-span-2">
+                  <label class="text-sm text-slate-600">Nama Mata Kuliah</label>
+                  <input id="courseName" type="text" required placeholder="Contoh: Kalkulus I"
+                         class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 focus:outline-none focus:ring-4 focus:ring-primary-100 focus:border-primary-400">
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="text-sm text-slate-600">Nama Dosen</label>
+                  <input id="lecturerName" type="text" required placeholder="Contoh: Dr. Andi"
+                         class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 focus:outline-none focus:ring-4 focus:ring-primary-100 focus:border-primary-400">
+                </div>
+                <div>
+                  <label class="text-sm text-slate-600">Jam Masuk</label>
+                  <input id="startTime" type="time" required
+                         class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 focus:outline-none focus:ring-4 focus:ring-primary-100 focus:border-primary-400">
+                </div>
+                <div class="sm:col-span-5">
+                  <button type="submit" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 transition">
+                    Tambahkan Mata Kuliah
+                  </button>
+                </div>
+              </form>
+
+              <!-- Course List -->
+              <div class="mt-5">
+                <div class="overflow-hidden rounded-xl border border-slate-200">
+                  <table class="min-w-full divide-y divide-slate-200">
+                    <thead class="bg-slate-50">
+                      <tr>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-slate-600">Mata Kuliah</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-slate-600">Dosen</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-slate-600">Jam Masuk</th>
+                        <th class="px-4 py-3 text-right text-xs font-semibold text-slate-600">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="courseTableBody" class="divide-y divide-slate-100 bg-white">
+                      <!-- Rows rendered by JS -->
+                    </tbody>
+                  </table>
+                </div>
+                <p id="emptyCourseState" class="text-slate-500 text-sm mt-3 hidden">Belum ada mata kuliah untuk hari ini.</p>
+              </div>
+            </div>
+
+            <!-- Rangkuman Tugas per Hari -->
+            <div class="pt-6 border-t border-slate-200">
+              <h2 class="text-xl font-bold text-slate-800 mb-3">Rangkuman Tugas Hari Ini</h2>
+              <form id="dailyTaskForm" class="flex flex-col sm:flex-row gap-3">
+                <input id="dailyTaskInput" type="text" required placeholder="Contoh: PR Kalkulus bab 2"
+                       class="flex-1 rounded-xl border border-slate-200 px-3 py-2.5 focus:outline-none focus:ring-4 focus:ring-primary-100 focus:border-primary-400">
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-primary-500 text-white font-semibold hover:bg-primary-600 transition">
+                  Tambah ke Hari Ini
+                </button>
+              </form>
+              <ul id="dailyTaskList" class="mt-4 space-y-2">
+                <!-- Daily tasks rendered by JS -->
+              </ul>
+              <p id="emptyDailyTaskState" class="text-slate-500 text-sm mt-2 hidden">Belum ada rangkuman tugas untuk hari ini.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: To-do List -->
+      <aside class="lg:col-span-1">
+        <div class="bg-white/95 backdrop-blur rounded-2xl shadow-soft p-5 sm:p-6">
+          <h2 class="text-xl font-bold text-slate-800">To Do List</h2>
+          <p class="text-slate-500 text-sm">Catat tugas harianmu. Centang bila selesai.</p>
+
+          <form id="todoForm" class="mt-4 flex gap-2">
+            <input id="todoInput" type="text" required placeholder="Tuliskan tugasmu..."
+                   class="flex-1 rounded-xl border border-slate-200 px-3 py-2.5 focus:outline-none focus:ring-4 focus:ring-primary-100 focus:border-primary-400">
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 transition">
+              Tambah
+            </button>
+          </form>
+
+          <ul id="todoList" class="mt-4 space-y-2 max-h-[420px] overflow-auto pr-1">
+            <!-- Todos rendered by JS -->
+          </ul>
+
+          <div class="mt-4 flex items-center justify-between">
+            <span id="todoSummary" class="text-sm text-slate-600"></span>
+            <button id="clearCompleted" class="text-sm text-rose-600 hover:text-rose-700 font-medium">
+              Hapus yang Selesai
+            </button>
+          </div>
+        </div>
+
+        <!-- Weekly glance -->
+        <div class="mt-6 bg-white/95 backdrop-blur rounded-2xl shadow-soft p-5 sm:p-6">
+          <h3 class="text-lg font-semibold text-slate-800 mb-3">Tugas per Hari (Ringkas)</h3>
+          <div id="weeklySummary" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Filled by JS -->
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    // Days in Indonesian
+    const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
+
+    // State with localStorage
+    const STORAGE_KEY = 'student_hub_state_v1';
+    const defaultState = () => ({
+      activeDay: guessToday(),
+      courses: Object.fromEntries(DAYS.map(d => [d, []])),
+      dailyTasks: Object.fromEntries(DAYS.map(d => [d, []])),
+      todos: []
+    });
+    let state = loadState();
+
+    function guessToday(){
+      const jsDay = new Date().getDay(); // 0..6 (Sun..Sat)
+      // Map: Mon-Fri else Mon
+      const map = {1:'Senin',2:'Selasa',3:'Rabu',4:'Kamis',5:'Jumat'};
+      return map[jsDay] || 'Senin';
+    }
+
+    function saveState(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+    function loadState(){
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        // Ensure all keys exist
+        for(const d of DAYS){
+          parsed.courses ||= {};
+          parsed.dailyTasks ||= {};
+          parsed.courses[d] ||= [];
+          parsed.dailyTasks[d] ||= [];
+        }
+        parsed.activeDay ||= guessToday();
+        parsed.todos ||= [];
+        return parsed;
+      } catch(e){
+        return defaultState();
+      }
+    }
+
+    // Helpers
+    const uid = () => Math.random().toString(36).slice(2,9);
+    function sortByTime(list){
+      return [...list].sort((a,b)=> (a.time||'').localeCompare(b.time||''));
+    }
+
+    // DOM refs
+    const dayTabs = document.getElementById('dayTabs');
+    const activeDayLabel = document.getElementById('activeDayLabel');
+    const courseForm = document.getElementById('courseForm');
+    const courseName = document.getElementById('courseName');
+    const lecturerName = document.getElementById('lecturerName');
+    const startTime = document.getElementById('startTime');
+    const courseTableBody = document.getElementById('courseTableBody');
+    const emptyCourseState = document.getElementById('emptyCourseState');
+
+    const dailyTaskForm = document.getElementById('dailyTaskForm');
+    const dailyTaskInput = document.getElementById('dailyTaskInput');
+    const dailyTaskList = document.getElementById('dailyTaskList');
+    const emptyDailyTaskState = document.getElementById('emptyDailyTaskState');
+
+    const todoForm = document.getElementById('todoForm');
+    const todoInput = document.getElementById('todoInput');
+    const todoList = document.getElementById('todoList');
+    const clearCompleted = document.getElementById('clearCompleted');
+    const todoSummary = document.getElementById('todoSummary');
+
+    const weeklySummary = document.getElementById('weeklySummary');
+
+    const btnReset = document.getElementById('btnReset');
+    const btnExport = document.getElementById('btnExport');
+    const btnImport = document.getElementById('btnImport');
+
+    // Renderers
+    function renderTabs(){
+      dayTabs.innerHTML = '';
+      for(const d of DAYS){
+        const isActive = d === state.activeDay;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = d;
+        btn.className = [
+          'px-4 py-2 rounded-xl font-semibold transition',
+          isActive ? 'bg-primary-600 text-white shadow' : 'bg-primary-50 text-primary-700 hover:bg-primary-100'
+        ].join(' ');
+        btn.onclick = () => {
+          state.activeDay = d;
+          saveState();
+          renderAll();
+        };
+        dayTabs.appendChild(btn);
+      }
+      activeDayLabel.textContent = `Hari aktif: ${state.activeDay}`;
+    }
+
+    function renderCourses(){
+      const list = sortByTime(state.courses[state.activeDay] || []);
+      courseTableBody.innerHTML = '';
+      if(list.length === 0){
+        emptyCourseState.classList.remove('hidden');
+      } else {
+        emptyCourseState.classList.add('hidden');
+      }
+      for(const item of list){
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-4 py-3">
+            <div class="font-semibold text-slate-800">${escapeHtml(item.name)}</div>
+          </td>
+          <td class="px-4 py-3">
+            <div class="text-slate-700">${escapeHtml(item.lecturer)}</div>
+          </td>
+          <td class="px-4 py-3">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-primary-50 text-primary-700 font-medium">${escapeHtml(item.time)}</span>
+          </td>
+          <td class="px-4 py-3 text-right">
+            <button data-id="${item.id}" class="delete-course text-rose-600 hover:text-rose-700 font-medium">Hapus</button>
+          </td>
+        `;
+        courseTableBody.appendChild(tr);
+      }
+      // Attach delete handlers (event delegation alternative)
+      courseTableBody.querySelectorAll('.delete-course').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          const id = e.currentTarget.getAttribute('data-id');
+          const arr = state.courses[state.activeDay];
+          const idx = arr.findIndex(x=>x.id===id);
+          if(idx>-1){
+            arr.splice(idx,1);
+            saveState();
+            renderCourses();
+          }
+        });
+      });
+    }
+
+    function renderDailyTasks(){
+      const tasks = state.dailyTasks[state.activeDay] || [];
+      dailyTaskList.innerHTML = '';
+      if(tasks.length === 0){
+        emptyDailyTaskState.classList.remove('hidden');
+      } else {
+        emptyDailyTaskState.classList.add('hidden');
+      }
+      for(const t of tasks){
+        const li = document.createElement('li');
+        li.className = 'group flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-2.5 hover:border-primary-300 transition';
+        li.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+            <span class="text-slate-800">${escapeHtml(t.text)}</span>
+          </div>
+          <button class="text-rose-600 hover:text-rose-700 font-medium delete-daily" data-id="${t.id}">Hapus</button>
+        `;
+        dailyTaskList.appendChild(li);
+      }
+      dailyTaskList.querySelectorAll('.delete-daily').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          const id = e.currentTarget.getAttribute('data-id');
+          const arr = state.dailyTasks[state.activeDay];
+          const idx = arr.findIndex(x=>x.id===id);
+          if(idx>-1){
+            arr.splice(idx,1);
+            saveState();
+            renderDailyTasks();
+            renderWeeklySummary();
+          }
+        });
+      });
+    }
+
+    function renderTodos(){
+      todoList.innerHTML = '';
+      const todos = state.todos;
+      for(const t of todos){
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-2.5';
+        li.innerHTML = `
+          <label class="flex items-center gap-3 flex-1 cursor-pointer">
+            <input type="checkbox" ${t.done ? 'checked':''} data-id="${t.id}" class="peer sr-only">
+            <span class="w-5 h-5 rounded-lg border border-slate-300 flex items-center justify-center peer-checked:bg-primary-600 peer-checked:border-primary-600 transition">
+              <svg class="w-3.5 h-3.5 text-white ${t.done?'opacity-100':'opacity-0'} peer-checked:opacity-100 transition" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 010 1.414l-7.2 7.2a1 1 0 01-1.414 0l-3.2-3.2a1 1 0 111.414-1.414l2.493 2.493 6.493-6.493a1 1 0 011.414 0z" clip-rule="evenodd"/>
+              </svg>
+            </span>
+            <span class="text-slate-800 ${t.done?'line-through text-slate-400':''}">${escapeHtml(t.text)}</span>
+          </label>
+          <button class="text-rose-600 hover:text-rose-700 font-medium delete-todo" data-id="${t.id}">Hapus</button>
+        `;
+        todoList.appendChild(li);
+      }
+      // handlers
+      todoList.querySelectorAll('input[type="checkbox"]').forEach(cb=>{
+        cb.addEventListener('change', (e)=>{
+          const id = e.currentTarget.getAttribute('data-id');
+          const t = state.todos.find(x=>x.id===id);
+          if(t){
+            t.done = !t.done;
+            saveState();
+            renderTodos();
+          }
+        });
+      });
+      todoList.querySelectorAll('.delete-todo').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          const id = e.currentTarget.getAttribute('data-id');
+          const idx = state.todos.findIndex(x=>x.id===id);
+          if(idx>-1){
+            state.todos.splice(idx,1);
+            saveState();
+            renderTodos();
+          }
+        });
+      });
+      const total = state.todos.length;
+      const done = state.todos.filter(t=>t.done).length;
+      todoSummary.textContent = total ? `${done}/${total} selesai` : 'Belum ada tugas';
+    }
+
+    function renderWeeklySummary(){
+      weeklySummary.innerHTML = '';
+      for(const d of DAYS){
+        const box = document.createElement('div');
+        const tasks = state.dailyTasks[d] || [];
+        box.className = 'rounded-xl border border-slate-200 p-4';
+        box.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <div class="font-semibold ${d===state.activeDay?'text-primary-700':'text-slate-800'}">${d}</div>
+            <span class="text-xs px-2 py-1 rounded-lg ${tasks.length? 'bg-primary-50 text-primary-700':'bg-slate-100 text-slate-600'}">${tasks.length} tugas</span>
+          </div>
+          <ul class="space-y-1">
+            ${tasks.slice(0,3).map(t=>`<li class="text-sm text-slate-700 truncate">• ${escapeHtml(t.text)}</li>`).join('')}
+          </ul>
+          ${tasks.length>3? `<div class="mt-1 text-xs text-slate-500">+${tasks.length-3} lainnya</div>`:''}
+        `;
+        weeklySummary.appendChild(box);
+      }
+    }
+
+    function renderAll(){
+      renderTabs();
+      renderCourses();
+      renderDailyTasks();
+      renderTodos();
+      renderWeeklySummary();
+    }
+
+    // Forms handling
+    courseForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const name = courseName.value.trim();
+      const lecturer = lecturerName.value.trim();
+      const time = startTime.value;
+      if(!name || !lecturer || !time) return;
+      state.courses[state.activeDay].push({
+        id: uid(),
+        name, lecturer, time
+      });
+      saveState();
+      courseName.value = '';
+      lecturerName.value = '';
+      startTime.value = '';
+      renderCourses();
+    });
+
+    dailyTaskForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const text = dailyTaskInput.value.trim();
+      if(!text) return;
+      state.dailyTasks[state.activeDay].push({ id: uid(), text });
+      saveState();
+      dailyTaskInput.value = '';
+      renderDailyTasks();
+      renderWeeklySummary();
+    });
+
+    todoForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const text = todoInput.value.trim();
+      if(!text) return;
+      state.todos.push({ id: uid(), text, done: false });
+      saveState();
+      todoInput.value = '';
+      renderTodos();
+    });
+
+    clearCompleted.addEventListener('click', (e)=>{
+      const before = state.todos.length;
+      state.todos = state.todos.filter(t=>!t.done);
+      if(state.todos.length !== before){
+        saveState();
+        renderTodos();
+      }
+    });
+
+    // Utilities: Export/Import/Reset
+    btnReset.addEventListener('click', ()=>{
+      if(confirm('Yakin ingin menghapus semua data? Tindakan ini tidak bisa dibatalkan.')){
+        state = defaultState();
+        saveState();
+        renderAll();
+      }
+    });
+
+    btnExport.addEventListener('click', ()=>{
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+      const a = document.createElement('a');
+      a.setAttribute('href', dataStr);
+      a.setAttribute('download', 'student_hub_data.json');
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+
+    btnImport.addEventListener('click', ()=>{
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'application/json';
+      input.addEventListener('change', (e)=>{
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = ()=>{
+          try{
+            const parsed = JSON.parse(reader.result);
+            // Basic shape validation
+            if(!parsed || !parsed.courses || !parsed.dailyTasks || !parsed.todos){
+              alert('Format file tidak sesuai.');
+              return;
+            }
+            state = defaultState(); // reset shape
+            state.activeDay = DAYS.includes(parsed.activeDay) ? parsed.activeDay : guessToday();
+            for(const d of DAYS){
+              state.courses[d] = Array.isArray(parsed.courses[d]) ? parsed.courses[d].map(normalizeCourse) : [];
+              state.dailyTasks[d] = Array.isArray(parsed.dailyTasks[d]) ? parsed.dailyTasks[d].map(normalizeDaily) : [];
+            }
+            state.todos = Array.isArray(parsed.todos) ? parsed.todos.map(normalizeTodo) : [];
+            saveState();
+            renderAll();
+            alert('Data berhasil diimpor!');
+          }catch(err){
+            alert('Gagal membaca file.');
+          }
+        };
+        reader.readAsText(file);
+      });
+      input.click();
+    });
+
+    function normalizeCourse(c){
+      return {
+        id: typeof c.id==='string'? c.id: uid(),
+        name: typeof c.name==='string'? c.name: '',
+        lecturer: typeof c.lecturer==='string'? c.lecturer: '',
+        time: typeof c.time==='string'? c.time: ''
+      }
+    }
+    function normalizeDaily(t){
+      return {
+        id: typeof t.id==='string'? t.id: uid(),
+        text: typeof t.text==='string'? t.text: ''
+      }
+    }
+    function normalizeTodo(t){
+      return {
+        id: typeof t.id==='string'? t.id: uid(),
+        text: typeof t.text==='string'? t.text: '',
+        done: !!t.done
+      }
+    }
+
+    function escapeHtml(str){
+      return (str??'').toString()
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'",'&#039;');
+    }
+
+    // Initial render
+    renderAll();
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9815d661003efe8c',t:'MTc1ODI1MDg3NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
